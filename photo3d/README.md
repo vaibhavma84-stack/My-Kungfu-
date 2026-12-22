@@ -31,7 +31,7 @@ pretend headset, so comfort and the real Quest GPU still need trying by hand.
 browser on `localhost:41873`, so nothing is hosted. Never change that port: the
 browser files the photos under it. It is built by hand, not by CI:
 
-    cd photo3d/android && BUILD_NUMBER=2 BUILD_NAME=v2 gradle assembleDebug
+    cd photo3d/android && BUILD_NUMBER=3 BUILD_NAME=v3 gradle assembleDebug
 
 This needs the Android SDK (platform 34) and `photo3d-debug.keystore` in that
 folder. The key is not in the repository; the owner has it. An APK signed with
@@ -57,3 +57,28 @@ a real person or run on a real headset. Known weak spots: thin things (straps,
 fingers, loose hair) and gaps such as between arm and waist.
 
 A new version must change `APP_BUILD` in `app.js` and `V` in `sw.js` together.
+
+## The wardrobe
+
+`wear.html` dresses a scanned person, or a plain figure. `wear/find.js` finds the head, hair,
+neck and skin tone in a finished model; everything below the neck is a ready-made adult
+figure, not the person's own body. `wear/dress.js` builds the figure, `form.js` is the smooth
+dress form fitted clothes are cut over, `cloth.js` moves the cloth (in `cloth-worker.js`),
+`fabric.js` draws the materials, `outfits.js` is the list.
+
+`wear/tailor.js` reads a dress out of a picture and suggests backs; `sew.js` sews it.
+
+Two things are deliberate and must stay: a see-through fabric or a lowered opacity is
+always worn over a solid lining (`style` in `dress.js`), and an imported garment is always
+whole cloth from bust to thigh (`FILL`, `SHORT` in `tailor.js`). There are no child figures.
+
+`wear/files.json` lists every file for offline use. Rebuild it when files change;
+the test says if it is out of step.
+
+    node tests/wear-test.js                                       # about two minutes
+
+Never yet tried: a real person's scan, a real photograph of a dress, a real headset.
+
+Sources: ara3d (MIT) with MakeHuman bodies and clothes (CC0) and CMU motion capture, see
+`wear/data/LICENSE.txt`; MediaPipe Tasks Vision (Apache-2.0), changed only to remove its usage
+logging; three.js r170 (MIT). `tests/dress.jpg` is a picture made by this app.
