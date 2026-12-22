@@ -3,7 +3,7 @@
 A web page for the Quest browser. It works out how far away everything in a
 photo is, then draws it separately for each eye (WebXR). Photos stay in the
 browser's storage on the headset; the page's security policy allows no requests
-to any other site. After one visit online a service worker keeps everything,
+to any other site, except the wardrobe's optional online button (below). After one visit online a service worker keeps everything,
 the depth model included (about 80 MB), so it opens with no signal.
 
 | File | |
@@ -31,7 +31,7 @@ pretend headset, so comfort and the real Quest GPU still need trying by hand.
 browser on `localhost:41873`, so nothing is hosted. Never change that port: the
 browser files the photos under it. It is built by hand, not by CI:
 
-    cd photo3d/android && BUILD_NUMBER=3 BUILD_NAME=v3 gradle assembleDebug
+    cd photo3d/android && BUILD_NUMBER=4 BUILD_NAME=v4 gradle assembleDebug
 
 This needs the Android SDK (platform 34) and `photo3d-debug.keystore` in that
 folder. The key is not in the repository; the owner has it. An APK signed with
@@ -66,7 +66,30 @@ figure, not the person's own body. `wear/dress.js` builds the figure, `form.js` 
 dress form fitted clothes are cut over, `cloth.js` moves the cloth (in `cloth-worker.js`),
 `fabric.js` draws the materials, `outfits.js` is the list.
 
-`wear/tailor.js` reads a dress out of a picture and suggests backs; `sew.js` sews it.
+`wear/tailor.js` reads a dress, top, skirt, trousers, two-piece outfit or designer's sketch out
+of a picture (front and back may share one page) and suggests backs; `sew.js` sews it, `sewn.js`
+holds the pieces sewn without a picture (saris, abayas, coats' scarves).
+
+| File | |
+|---|---|
+| `wear/wear.js` | the page itself: settings, VR panel, importing one or many pictures |
+| `wear/closet.js`, `ui.js` | wardrobe with pictures, saved looks, side by side; questions and locker screens |
+| `wear/store.js` | everything kept on the headset, the locker, backup and restore |
+| `wear/online.js` | the only code that goes online |
+| `wear/studio.js` | backgrounds, catwalk, other models beside, photos and videos |
+| `wear/match.js` | body sliders from the widths measured on a scan |
+
+**Locker.** Locked records are sealed with AES-GCM under a random key, itself wrapped with the
+password (PBKDF2, 600,000 rounds). The password is stored nowhere: forgotten means lost. A look
+that wears a locked garment is locked too. Backups carry sealed records sealed, never the API keys.
+
+**Online button.** Off until the owner enters their own Gemini or OpenAI key, kept in this
+browser's storage. Each press asks first, then sends one picture of the garment alone on white.
+Only `generativelanguage.googleapis.com` and `api.openai.com` are allowed in `wear.html`'s policy.
+The tests use stand-ins; neither service has been tried for real.
+
+`wear/thumbs/` holds a picture of each ready-made outfit, taken with `studio.snap`; a new outfit
+needs one, named after its id.
 
 Two things are deliberate and must stay: a see-through fabric or a lowered opacity is
 always worn over a solid lining (`style` in `dress.js`), and an imported garment is always
@@ -75,7 +98,7 @@ whole cloth from bust to thigh (`FILL`, `SHORT` in `tailor.js`). There are no ch
 `wear/files.json` lists every file for offline use. Rebuild it when files change;
 the test says if it is out of step.
 
-    node tests/wear-test.js                                       # about two minutes
+    node tests/wear-test.js                                       # about four minutes, three parts at a time
 
 Never yet tried: a real person's scan, a real photograph of a dress, a real headset.
 

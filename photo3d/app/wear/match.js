@@ -1,0 +1,12 @@
+/* The body sliders that bring the figure nearest to the widths and depths measured on the scan.
+   Measured heights: bust, waist, tummy, hips, seat; each [width, depth] in metres. */
+const F0 = [[0.2391, 0.1789], [0.207, 0.1524], [0.2694, 0.1734], [0.2959, 0.1956], [0.3104, 0.1845]], F5 = [[0.2522, 0.1813], [0.2335, 0.1585], [0.2922, 0.1896], [0.3295, 0.2138], [0.3499, 0.2015]], F1 = [[0.266, 0.1916], [0.2609, 0.1712], [0.3171, 0.2107], [0.3588, 0.2301], [0.3764, 0.2203]];
+const M0 = [[0.2896, 0.1977], [0.2522, 0.1671], [0.2687, 0.1948], [0.3072, 0.2059], [0.328, 0.1707]], M5 = [[0.292, 0.2066], [0.2695, 0.1819], [0.2829, 0.2087], [0.3141, 0.2147], [0.3524, 0.1815]], M1 = [[0.3164, 0.2293], [0.3091, 0.2065], [0.3028, 0.2185], [0.3394, 0.2282], [0.3686, 0.1929]];
+const MOVE = { bust: [[0.0253, 0.0413], [0, 0], [0, 0], [0, 0], [0, 0]], waist: [[0.0494, 0], [0.0119, 0], [0, 0], [0, 0], [0, 0]], tummy: [[0, 0.0011], [-0.0037, 0.0382], [-0.0116, 0.0418], [0.0004, 0.0118], [0, 0.0001]], hips: [[0.0042, 0], [0.0418, 0], [0.063, 0], [0.0623, 0], [0.0651, 0]], seat: [[0, 0], [0.0002, 0.0003], [0.0134, 0.0173], [0.0246, 0.0139], [0.0175, 0.0186]] };
+const CLOTH = 0.012;                       // ordinary clothes stand about this much off the body, both sides together
+export function match(model, was, sex) {
+  const W = model && model.found && model.found.wide; if (!W) return null; const Y = [], k = Object.keys(MOVE).filter(q => sex !== 'm' || q !== 'bust'); W.forEach((q, i) => q.forEach((v, e) => { if (v > [0.17, 0.11][e] && v < [0.6, 0.45][e]) Y.push([i, e, v - CLOTH]); })); if (Y.length < 6) return null;
+  const T = sex === 'm' ? [M0, M5, M1] : [F0, F5, F1], base = (s, i, e) => s < 0.5 ? T[0][i][e] + (T[1][i][e] - T[0][i][e]) * s * 2 : T[1][i][e] + (T[2][i][e] - T[1][i][e]) * (s * 2 - 1); let best = null;
+  for (let s = 0; s <= 1.001; s += 0.1) { const b = Object.fromEntries(k.map(q => [q, 0])), left = () => Y.map(([i, e, v]) => v - base(s, i, e) - k.reduce((t, q) => t + b[q] * MOVE[q][i][e], 0)); for (let it = 0; it < 60; it++) for (const q of k) { const R = left(); let a = 0, c = 0.00035; Y.forEach(([i, e], j) => { const m = MOVE[q][i][e]; a += m * (R[j] + b[q] * m); c += m * m; }); b[q] = Math.max(-1, Math.min(1, a / c)); } const cost = left().reduce((t, v) => t + v * v, 0) + 0.00035 * k.reduce((t, q) => t + b[q] ** 2, 0) + 0.0001 * (s - was) ** 2; if (!best || cost < best.cost) best = { cost, shape: Math.round(s * 10) / 10, body: Object.fromEntries(k.map(q => [q, Math.round(b[q] * 10) / 10])) }; }
+  return best;
+}

@@ -80,11 +80,12 @@ export function material(o) {
   const u = { uW: { value: tex('w' + F.w, WEAVE[F.w]) }, uP: { value: PRINT[o.print] ? tex('p' + o.print, PRINT[o.print]) : null }, uC2: { value: new THREE.Color(o.color2 || '#ffffff') }, uK: { value: new THREE.Vector4(100 / F.size, F.n, 100 / 24, F.dark ?? 0.35) }, uSlit: { value: new THREE.Vector3(0, -9, 0) }, uFleck: { value: F.fleck || 0 }, uCut: { value: o.cut || null }, uBand: { value: new THREE.Vector2(...(o.band || [-9, 9])) } };
   m.userData.u = u; m.defines = { ...(m.defines || {}), WEAR: 1 }; if (PRINT[o.print]) m.defines.PRINTED = 1; if (F.holes) m.defines.HOLES = 1; if (o.cut) m.defines.CUT = 1; if (o.fabric === 'sequin') m.defines.GLITTER = 1;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rest;attribute vec3 restN;varying vec3 vRest;varying vec3 vRestN;varying vec2 vCut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=rest;vRestN=restN;vCut=uv;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rest;attribute vec3 restN;attribute vec2 fold;varying vec2 vFold;varying vec3 vRest;varying vec3 vRestN;varying vec2 vCut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=rest;vRestN=restN;vCut=uv;vFold=fold;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vRest;varying vec3 vRestN;uniform sampler2D uW;uniform sampler2D uP;uniform vec3 uC2;uniform vec4 uK;uniform vec3 uSlit;uniform float uFleck;uniform vec2 uBand;uniform sampler2D uCut;varying vec2 vCut;
+varying vec2 vFold;varying vec3 vRest;varying vec3 vRestN;uniform sampler2D uW;uniform sampler2D uP;uniform vec3 uC2;uniform vec4 uK;uniform vec3 uSlit;uniform float uFleck;uniform vec2 uBand;uniform sampler2D uCut;varying vec2 vCut;
 vec3 side3(){vec3 w=pow(abs(normalize(vRestN)),vec3(6.));w=max(w-.03,0.);return w/(w.x+w.y+w.z);}
 float tri(sampler2D t,float k,vec3 w){return texture2D(t,vRest.zy*k).r*w.x+texture2D(t,vRest.xz*k).r*w.y+texture2D(t,vRest.xy*k).r*w.z;}
+vec3 crease(vec3 N,vec3 P){vec2 f=vFold;if(f.x+f.y<.02)return N;vec3 r=vRest;float w=sin(r.x*31.+r.y*19.)+sin(r.z*37.-r.y*23.),a=sin(r.y*235.+w*1.9+r.x*38.),b=sin((r.x+r.z)*215.+w*2.3+r.y*30.);float h=.0011*(f.x*(a+.4*sin(r.y*410.+w*3.))+f.y*(b+.4*sin((r.x-r.z)*390.+w*3.)));vec3 px=dFdx(P),py=dFdy(P),r1=cross(py,N),r2=cross(N,px);float d=dot(px,r1);if(abs(d)<1e-12)return N;vec3 q=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);float L=length(q)/abs(d);return normalize(N-q/abs(d)/(1.+.8*L));}
 vec3 bumpBy(vec3 N,vec3 P,vec3 w,float k,float amt){vec2 e=vec2(1./256.,0.);vec3 dx=dFdx(vRest),dy=dFdy(vRest),px=dFdx(P),py=dFdy(P);
  vec3 g=vec3(0.);float h;
  if(w.x>0.){h=texture2D(uW,vRest.zy*k).r;g.z+=w.x*(texture2D(uW,vRest.zy*k+e.xy).r-h);g.y+=w.x*(texture2D(uW,vRest.zy*k+e.yx).r-h);}
@@ -110,7 +111,7 @@ if(wv<.3)discard;
 vec2 gq=(sw.z>.5?vRest.xy:sw.x>.5?vRest.zy:vRest.xz)*240.;gq.x+=.5*mod(floor(gq.y),2.);vec2 gi=floor(gq);float gr=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5453);diffuseColor.rgb*=smoothstep(.55,.4,length(fract(gq)-.5))*.75+.25;
 #endif
 diffuseColor.rgb*=1.-uK.w*(1.-wv);diffuseColor.rgb*=1.+uFleck*(tri(uW,uK.x*.37,sw)-.5);`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpBy(normal,-vViewPosition,sw,uK.x,uK.y*.0045);\n#ifdef GLITTER\nnormal=normalize(normal+(vec3(gr,fract(gr*17.3),fract(gr*91.7))-.5)*.75);\n#endif'); };
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=crease(normal,-vViewPosition);normal=bumpBy(normal,-vViewPosition,sw,uK.x,uK.y*.0045);\n#ifdef GLITTER\nnormal=normalize(normal+(vec3(gr,fract(gr*17.3),fract(gr*91.7))-.5)*.75);\n#endif'); };
   m.customProgramCacheKey = () => 'wear' + (PRINT[o.print] ? 'p' : '') + (F.holes ? 'h' : '') + (o.cut ? 'c' : '') + (o.fabric === 'sequin' ? 'g' : '');
   if (o.slit) u.uSlit.value.set(o.slit.x, o.slit.top, 0.13);
   return m;
