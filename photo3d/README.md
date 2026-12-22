@@ -24,3 +24,15 @@ pretend headset, so comfort and the real Quest GPU still need trying by hand.
   `tools/shrink-model.py`. The larger Depth Anything models are non-commercial.
 - `app/vendor/`: onnxruntime-web 1.31.1 (MIT), unmodified, from npm.
 - `tests/person.png`: NASA portrait of Eileen Collins, public domain, from scikit-image.
+
+## The installable Quest app
+
+`android/` packs `app/` into an APK that serves the page to the headset's own
+browser on `localhost:41873`, so nothing is hosted. Never change that port: the
+browser files the photos under it. It is built by hand, not by CI:
+
+    cd photo3d/android && BUILD_NUMBER=2 BUILD_NAME=v2 gradle assembleDebug
+
+This needs the Android SDK (platform 34) and `photo3d-debug.keystore` in that
+folder. The key is not in the repository; the owner has it. An APK signed with
+any other key will not install over the existing one.

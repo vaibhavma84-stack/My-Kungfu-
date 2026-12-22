@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photo3D</string>
+    <string name="open">Open my photos</string>
+    <string name="about">Your photos stay on this headset. Nothing is uploaded.</string>
+    <string name="running">Photo3D is ready</string>
+    <string name="no_browser">The Meta Quest Browser is needed to show 3D, and it was not found.</string>
+    <string name="no_server">Photo3D could not start. Restart the headset and try again.</string>
+</resources>
