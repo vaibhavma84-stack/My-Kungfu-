@@ -1,5 +1,5 @@
 /* Keeps the whole app, depth model included, on the headset. Bump V with APP_BUILD. */
-const V = 'photo3d-v1', F = ['./', 'index.html', 'app.js', 'scene.js', 'depth-worker.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'model/depth.onnx', 'vendor/ort.webgpu.min.mjs', 'vendor/ort-wasm-simd-threaded.asyncify.mjs', 'vendor/ort-wasm-simd-threaded.asyncify.wasm'];
+const V = 'photo3d-v2', F = ['./', 'index.html', 'app.js', 'scene.js', 'engine.js', 'sfm.js', 'dense.js', 'paint.js', 'make.js', 'model-worker.js', 'depth-worker.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'model/depth.onnx', 'vendor/ort.webgpu.min.mjs', 'vendor/ort-wasm-simd-threaded.asyncify.mjs', 'vendor/ort-wasm-simd-threaded.asyncify.wasm'];
 oninstall = e => e.waitUntil(caches.open(V).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' })))).then(() => skipWaiting()));
 onactivate = e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('photo3d-') && x !== V).map(x => caches.delete(x)))).then(() => clients.claim()));
 // These two headers let the CPU fallback use several cores; GitHub Pages cannot send them itself.

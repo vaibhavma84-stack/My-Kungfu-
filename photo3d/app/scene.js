@@ -75,7 +75,10 @@ class Stage {
     const g = this.gl; if (!this.ready) return; g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.useProgram(this.p); g.uniformMatrix4fv(this.u(this.p, 'P'), false, P); g.uniformMatrix4fv(this.u(this.p, 'M'), false, M); g.uniform2fv(this.u(this.p, 'half_'), this.half()); g.uniform2fv(this.u(this.p, 'zr'), this.range()); g.uniform1i(this.u(this.p, 's'), 0); g.uniform1f(this.u(this.p, 'fade'), 1);
     g.activeTexture(g.TEXTURE0); g.bindBuffer(g.ARRAY_BUFFER, this.vb); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.ib);
     g.bindTexture(g.TEXTURE_2D, this.tex[0]); g.drawElements(g.TRIANGLES, this.nI, g.UNSIGNED_INT, 0); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(2, 4); g.bindTexture(g.TEXTURE_2D, this.tex[1]); g.drawElements(g.TRIANGLES, this.nJ, g.UNSIGNED_INT, this.nI * 4); g.disable(g.POLYGON_OFFSET_FILL);
-    if (this.hint) { g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.useProgram(this.q); g.uniformMatrix4fv(this.u(this.q, 'P'), false, P); g.uniformMatrix4fv(this.u(this.q, 'M'), false, M); g.bindTexture(g.TEXTURE_2D, this.tex[2]); g.bindBuffer(g.ARRAY_BUFFER, this.hb); g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
+    this.words(P, M);
+  }
+  words(P, M) {
+    const g = this.gl; if (this.hint) { g.activeTexture(g.TEXTURE0); g.enableVertexAttribArray(0); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.useProgram(this.q); g.uniformMatrix4fv(this.u(this.q, 'P'), false, P); g.uniformMatrix4fv(this.u(this.q, 'M'), false, M); g.bindTexture(g.TEXTURE_2D, this.tex[2]); g.bindBuffer(g.ARRAY_BUFFER, this.hb); g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
   }
   /* Ordinary view from an eye shifted ex,ey metres, framed so the photo fills w x h. */
   flat(ex, ey, w, h) {
@@ -84,3 +87,23 @@ class Stage {
     this.draw([x, 0, 0, 0, 0, y, 0, 0, -ex * m * x, -ey * m * y, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -ex, -ey, 0, 1]);
   }
 }
+
+/* Draws a whole model. Its own units: z up, standing on z = 0. */
+class Solid {
+  constructor(gl) {
+    this.gl = gl; const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }, p = this.p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, 'layout(location=0) in vec3 a;layout(location=1) in vec2 t;uniform mat4 P;out vec3 w;out vec2 v;void main(){w=a;v=t;gl_Position=P*vec4(a,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'in vec3 w;in vec2 v;uniform sampler2D s;uniform vec2 cut;out vec4 o;void main(){if(w.z<cut.x||length(w.xy)>cut.y)discard;o=vec4(texture(s,v).rgb,1.);}')); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    this.vb = gl.createBuffer(); this.tb = gl.createBuffer(); this.tex = gl.createTexture(); this.yaw = 0.6; this.pitch = 0.25; this.zoom = 1; this.tall = 1.6; this.low = 0; this.round = 1;
+  }
+  set(o, img) {
+    const g = this.gl; this.n = o.pos.length / 3; this.pos = o.pos; g.bindBuffer(g.ARRAY_BUFFER, this.vb); g.bufferData(g.ARRAY_BUFFER, o.pos, g.STATIC_DRAW); g.bindBuffer(g.ARRAY_BUFFER, this.tb); g.bufferData(g.ARRAY_BUFFER, o.uv, g.STATIC_DRAW); const max = g.getParameter(g.MAX_TEXTURE_SIZE); if (Math.max(img.width, img.height) > max) { const c = document.createElement('canvas'), s = max / Math.max(img.width, img.height); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); img = c; }
+    g.bindTexture(g.TEXTURE_2D, this.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAX_LOD, 3); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); this.box();
+  }
+  /* what is left after trimming: its reach, height and foot */
+  box() { const p = this.pos; let R = 0, H = 0; for (let i = 0; i < p.length; i += 3) { R = Math.max(R, Math.hypot(p[i], p[i + 1])); H = Math.max(H, p[i + 2]); } this.R = R; this.H = H; const lo = this.low * H, r = this.round * R; let a = 1e9, b = 0, c = 1; for (let i = 0; i < p.length; i += 3) { const d = Math.hypot(p[i], p[i + 1]); if (p[i + 2] >= lo && d <= r) { a = Math.min(a, p[i + 2]); b = Math.max(b, p[i + 2]); c = Math.max(c, d); } } this.foot = b > a ? a : 0; this.head = b > a ? b : H; this.reach = c; }
+  draw(PM) { const g = this.gl; g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.useProgram(this.p); g.uniformMatrix4fv(g.getUniformLocation(this.p, 'P'), false, PM); g.uniform2f(g.getUniformLocation(this.p, 'cut'), this.low * this.H, this.round * this.R + 0.01); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex); g.bindBuffer(g.ARRAY_BUFFER, this.vb); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0); g.bindBuffer(g.ARRAY_BUFFER, this.tb); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, this.n); g.disableVertexAttribArray(1); }
+  /* model units -> metres, standing at x,y,z, turned */
+  stand(x, y, z) { const k = this.tall / (this.head - this.foot), c = Math.cos(this.yaw) * k, s = Math.sin(this.yaw) * k; return new Float32Array([c, 0, s, 0, s, 0, -c, 0, 0, k, 0, 0, x, y - this.foot * k, z, 1]); }
+  flat(w, h) { const a = w / h, F = 2.4 * Math.min(1, a), n = 0.05, f = 50, h2 = this.tall, r = Math.hypot(this.reach * h2 / (this.head - this.foot), h2 / 2), d = r * 2.6 / this.zoom, c = Math.cos(this.pitch), s = Math.sin(this.pitch), V = [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, -d, 1]; const P = [F / a, 0, 0, 0, 0, F, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; this.draw(mul(P, mul(V, this.stand(0, -h2 / 2, 0)))); }
+}
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };

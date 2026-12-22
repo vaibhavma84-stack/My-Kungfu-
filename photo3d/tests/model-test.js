@@ -1,0 +1,13 @@
+/* A folder of photos taken walking round something -> a model, in the real page.
+     PHOTOS=/some/folder OUT=/tmp node model-test.js      (several minutes)
+   Any such set will do; mip-NeRF 360 "kitchen" and "garden" were used. */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '../app'), dir = process.env.PHOTOS, OUT = process.env.OUT || '.', T = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', wasm: 'application/wasm' };
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0); await new Promise(r => srv.once('listening', r));
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1100, height: 1000 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (!/GL Driver/.test(m.text())) console.log('   ' + m.text().slice(0, 200)); }); await p.addInitScript(() => localStorage.cpu = 'v2'); await p.goto('http://localhost:' + srv.address().port + '/');
+  const F = fs.readdirSync(dir).filter(f => /\.jpe?g$/i.test(f)).sort().map(f => path.join(dir, f)); await p.setInputFiles('#files', F); await p.waitForSelector('#set:not([hidden])', { timeout: 120000 }); if (process.env.RES) await p.selectOption('#res', process.env.RES); await p.click('#build'); let last = '';
+  const t0 = Date.now(); while (await p.evaluate(() => !!job)) { const s = await p.textContent('#snote'); if (s !== last) console.log(((Date.now() - t0) / 1000).toFixed(0) + 's ' + (last = s)); await p.waitForTimeout(500); } const made = await p.evaluate(() => !!model || !document.getElementById('solid').hidden); console.log(await p.textContent(made ? '#mnote' : '#snote'));
+  if (process.env.EXPECT === 'refuse') { const ok = !made && /could not be fitted/.test(await p.textContent('#snote')); console.log(ok && !errs.length ? 'passed' : 'FAILED ' + errs); process.exit(ok && !errs.length ? 0 : 1); }
+  if (!made) { console.log('FAILED'); process.exit(1); } await p.waitForTimeout(800); await p.screenshot({ path: OUT + '/model-page.png' }); const d = p.waitForEvent('download'); await p.click('#mglb'); await (await d).saveAs(OUT + '/model.glb'); await p.click('#mback'); await p.waitForSelector('.tag'); console.log(errs.length ? 'FAILED ' + errs : 'passed'); process.exit(errs.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

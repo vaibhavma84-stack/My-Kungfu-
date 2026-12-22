@@ -36,3 +36,24 @@ browser files the photos under it. It is built by hand, not by CI:
 This needs the Android SDK (platform 34) and `photo3d-debug.keystore` in that
 folder. The key is not in the repository; the owner has it. An APK signed with
 any other key will not install over the existing one.
+
+## One model from many photos
+
+`make.js` runs it, `model-worker.js` does the work off the page: `sfm.js` finds where
+each photo was taken from, `engine.js` measures depth between photos, `dense.js` joins
+that with the depth model's estimate into a solid and then slides every surface point to
+where the photos agree (`hone`), `paint.js` colours it. Photos that do not belong
+together are refused, not forced: see `sound` in `sfm.js`.
+
+    PHOTOS=/folder/of/photos OUT=/tmp node tests/model-test.js      # about ten minutes
+    EXPECT=refuse PHOTOS=/unrelated/photos node tests/model-test.js
+
+    node tests/model-vr-test.js                                   # seconds
+
+Measured on computer-made people photographed from 40 places, whose true shape is
+known. Full body: half the surface within 3 mm, nine tenths within 10 mm. Face close-up:
+1.8 mm and 3.8 mm. Never yet measured on
+a real person or run on a real headset. Known weak spots: thin things (straps,
+fingers, loose hair) and gaps such as between arm and waist.
+
+A new version must change `APP_BUILD` in `app.js` and `V` in `sw.js` together.
