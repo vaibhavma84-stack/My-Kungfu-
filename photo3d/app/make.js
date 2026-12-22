@@ -33,6 +33,6 @@ async function makeModel(blobs, o) {
     t = stage('Measuring depth…', 0.45, 0.68); t(0); const maps = await crew.map('depth', views.length, i => i, t); const lone = crew.w[0]; crew.w.slice(1).forEach(w => w.terminate()); crew.w = [lone];
     t = stage('Filling in plain areas…', 0.68, 0.86); t(0); const monos = []; for (let i = 0; i < used.length; i++) { const c = await pic(used[i], 1100); try { monos.push((await o.depth(pixels(shrink(c, N, N)).slice())).d); } catch (e) { console.warn(e.message); monos.push(null); } if (o.halt) throw plain('Stopped.'); t((i + 1) / used.length); }
     t = stage('Building the model…', 0.86, 0.97); t(0); const m = await crew.one('build', { maps, monos, N, f: sol.f, k1: sol.k1, res: o.res }, t); if (!m) throw plain('Nothing solid could be made out in the middle of these photos. Try a wider area.');
-    t = stage('Colouring…', 0.97, 1); t(0); const p = await Model.paint(m, used.length, i => pic(used[i], 1600)), jpeg = await new Promise(r => p.atlas.toBlob(r, 'image/jpeg', 0.9)); return { pos: p.pos, uv: p.uv, jpeg, used: used.length, total: n, gap: fr.gap };
+    t = stage('Colouring…', 0.97, 1); t(0); const p = await Model.paint(m, used.length, i => pic(used[i], 1600)), jpeg = await new Promise(r => p.atlas.toBlob(r, 'image/jpeg', 0.9)); return { pos: p.pos, uv: p.uv, jpeg, used: used.length, total: n, gap: fr.gap, eyes: { f: sol.f, k1: sol.k1, list: used.map(i => ({ i, R: [...fr.cams[i].R], t: [...fr.cams[i].t] })) } };
   } finally { crew.stop(); }
 }

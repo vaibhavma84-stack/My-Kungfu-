@@ -1,5 +1,5 @@
 'use strict';
-const APP_BUILD = 'v2', $ = i => document.getElementById(i), N = Scene3D.N;
+const APP_BUILD = 'v3', $ = i => document.getElementById(i), N = Scene3D.N;
 const canvas = $('stage'); let model = null, solid = null; const page = id => ['home', 'one', 'set', 'solid'].forEach(i => $(i).hidden = i !== id);
 let list = [], cur = null, stage = null, xr = null, look = [0, 0], drag = null, turn = 0;
 
@@ -113,7 +113,7 @@ function setUp(m) { draft = m; model = null; page('set'); $('scount').textConten
 $('sback').onclick = () => job || home();
 $('build').onclick = async () => {
   if (job) return; const o = job = { f: draft.f, wide: +$('wide').value, res: +$('res').value, depth: depthOf, say: (t, p) => { $('snote').textContent = t; $('bar').value = p; } }; $('build').disabled = $('sback').disabled = true; $('work').hidden = $('halt').hidden = false; let lock = null, r = null, bad = ''; try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not offered here */ }
-  const t = performance.now(); try { r = await makeModel(draft.blobs, o); console.log('model in ' + Math.round((performance.now() - t) / 1000) + ' s'); Object.assign(draft, r, { low: 0, round: 1, tall: draft.tall || 1.6 }); await putM(draft); } catch (e) { console.warn(e.message); r = null; bad = e.plain ? e.message : 'It stopped: ' + e.message + '. Try Quick detail, or fewer photos.'; }
+  const t = performance.now(); try { r = await makeModel(draft.blobs, o); console.log('model in ' + Math.round((performance.now() - t) / 1000) + ' s'); Object.assign(draft, r, { found: null,  low: 0, round: 1, tall: draft.tall || 1.6 }); await putM(draft); } catch (e) { console.warn(e.message); r = null; bad = e.plain ? e.message : 'It stopped: ' + e.message + '. Try Quick detail, or fewer photos.'; }
   lock && lock.release().catch(() => 0); job = null; $('build').disabled = $('sback').disabled = false; $('work').hidden = $('halt').hidden = true; if (r) openModel(draft); else $('snote').textContent = bad;
 };
 $('halt').onclick = () => { if (job) { job.halt = true; job.crew && job.crew.stop(); } };
@@ -123,7 +123,7 @@ async function openModel(m) {
 }
 function keepLook() { if (!model) return; Object.assign(model, { low: solid.low, round: solid.round, tall: solid.tall }); $('tall').value = solid.tall; $('hv').textContent = solid.tall.toFixed(2) + ' m'; putM(model).catch(() => 0); }
 for (const [i, k] of [['low', 'low'], ['rnd', 'round'], ['tall', 'tall']]) { $(i).oninput = e => { solid[k] = +e.target.value; solid.box(); $('hv').textContent = solid.tall.toFixed(2) + ' m'; paint(); }; $(i).onchange = keepLook; }
-$('mback').onclick = home; $('again').onclick = () => setUp(model); $('mvr').onclick = () => enter('immersive-vr'); $('mar').onclick = () => enter('immersive-ar');
+$('mback').onclick = home; $('ward').onclick = () => { location.href = 'wear.html'; }; $('mwear').onclick = () => { location.href = 'wear.html?model=' + model.id; }; $('again').onclick = () => setUp(model); $('mvr').onclick = () => enter('immersive-vr'); $('mar').onclick = () => enter('immersive-ar');
 $('mdel').onclick = async () => { if (!confirm('Remove this model and its copies of the photos from Photo3D? The originals are not touched.')) return; await tx('readwrite', s => s.delete(model.id), 'models'); home(); };
 $('mglb').onclick = async () => { const keep = [], u = [], p = model.pos; for (let i = 0; i < p.length; i += 9) if ([0, 3, 6].every(k => p[i + k + 2] >= solid.low * solid.H && Math.hypot(p[i + k], p[i + k + 1]) <= solid.round * solid.R + 0.01)) { for (let k = 0; k < 9; k++) keep.push(p[i + k]); for (let k = 0; k < 6; k++) u.push(model.uv[i / 9 * 6 + k]); } const pos = Float32Array.from(keep), n = new Float32Array(pos.length); n.set(S3.normals(pos, Uint32Array.from({ length: pos.length / 3 }, (_, i) => i))); const b = await Model.glb({ pos, nor: n, uv: Float32Array.from(u) }, solid.tall * 1000 / (solid.head - solid.foot), model.jpeg), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'photo3d-model.glb'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); };
 
