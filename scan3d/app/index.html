@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Scan3D</title>
+<style>
+:root{--bg:#13171c;--card:#1c222a;--line:#2d3641;--ink:#edf0f3;--dim:#9aa6b2;--hot:#ffb454;--good:#5fd3a0;--bad:#ff8577}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#231500}button:disabled{opacity:.4}button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.page{max-width:640px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 40px}
+h1{font-size:28px;letter-spacing:-.02em}h2{font-size:18px;margin:28px 0 8px}.dim{color:var(--dim)}.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.row>*{flex:1 1 auto}
+ol{padding-left:22px}li{margin:6px 0}
+.scan{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px;margin:8px 0;min-height:84px}.scan img,.scan i{width:64px;height:64px;border-radius:8px;object-fit:cover;background:#0006}.scan b{display:block}.scan span{font-weight:400;color:var(--dim);font-size:14px}
+.full{position:fixed;inset:0;background:#000;overflow:hidden}.full video,.full canvas.fill{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.top,.bot{position:absolute;left:0;right:0;padding:12px;display:flex;gap:10px;align-items:center}.top{top:env(safe-area-inset-top)}.bot{bottom:env(safe-area-inset-bottom);justify-content:space-between}
+#hint,#vinfo{flex:1;background:#13171ccc;border-radius:12px;padding:10px 14px;font-weight:600;min-height:48px}
+#shut{width:76px;height:76px;border-radius:50%;background:#fff;border:5px solid var(--hot);padding:0}#dial{width:112px;height:112px;background:#13171ccc;border-radius:50%}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+progress{width:100%;height:12px;accent-color:var(--hot);margin:16px 0}#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:12px 0}#thumbs div{position:relative}#thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}#thumbs button{position:absolute;inset:0;width:100%;min-height:0;background:none;border:0;color:#fff;text-shadow:0 0 4px #000;align-items:start;text-align:right;padding:4px 8px}#thumbs .no img{opacity:.35;outline:2px solid var(--bad)}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 12px;width:100%}label{display:block;margin:12px 0}label span{display:block;color:var(--dim);font-size:14px;margin-bottom:4px}
+#view{background:var(--bg);touch-action:none}#gl{touch-action:none}#over{pointer-events:none}#msg{color:var(--bad);white-space:pre-line}.bot.wrap{flex-wrap:wrap;justify-content:center}
+</style></head><body>
+<main class="page" id="home">
+  <h1>Scan3D</h1><p class="dim">Photograph an object from all round and turn it into a 3D model. Everything happens on this phone, with no signal needed.</p>
+  <div class="row"><button class="go" id="new">New scan</button><button id="mat">Get the mat (PDF)</button></div>
+  <div id="list"></div>
+  <h2>How to scan</h2>
+  <ol><li>Print the mat on A4 at <b>100% / actual size</b>, matt paper. Tape it flat.</li><li>Stand the object in the speckled middle. It should cover less than about 12 × 20 cm and leave most of the black markers showing.</li><li>Use soft, even light. Leave the object and the mat still, and walk the camera round them.</li><li>Go round once low and once high. The dial fills in as you go.</li></ol>
+  <p class="dim" style="margin-top:12px">Best with matt, patterned things. Plain surfaces come out rougher. Shiny, clear or pure white things scan badly; dusting them with powder helps.</p>
+</main>
+<section class="full" id="cap" hidden>
+  <video id="vid" playsinline muted autoplay></video><canvas class="fill" id="ov"></canvas><div id="flash"></div>
+  <div class="top"><button id="cback" aria-label="Close camera">✕</button><div id="hint" role="status">Starting camera…</div></div>
+  <div class="bot"><canvas id="dial" width="224" height="224" role="img" aria-label="Directions photographed so far"></canvas><button id="shut" aria-label="Take photo"></button><div style="display:grid;gap:8px"><button id="auto" aria-pressed="true">Auto</button><button class="go" id="done">Done</button></div></div>
+</section>
+<main class="page" id="edit" hidden>
+  <button id="eback">← Scans</button><label><span>Name</span><input id="name" maxlength="60"></label>
+  <p id="count"></p><div class="row"><button id="more">Take photos</button><button id="add">Add from gallery</button><input id="file" type="file" accept="image/*" multiple hidden></div>
+  <label><span>Detail</span><select id="res"><option value="100">Quick</option><option value="150" selected>Standard</option><option value="200">Fine (slow, more memory)</option></select></label>
+  <button class="go" id="make" style="width:100%">Build 3D model</button>
+  <div id="work" hidden><progress id="bar" max="1" value="0"></progress><p id="stage" role="status"></p><p class="dim">Keep the app open and the screen on.</p></div><p id="msg" role="alert"></p>
+  <div class="row"><button id="see" hidden>View model</button><button id="del">Delete scan</button></div><p class="dim">Tap a photo to remove it.</p><div id="thumbs"></div>
+</main>
+<section class="full" id="view" hidden>
+  <canvas class="fill" id="gl"></canvas><canvas class="fill" id="over"></canvas>
+  <div class="top"><button id="vback">←</button><div id="vinfo"></div></div>
+  <div class="bot wrap"><button id="clay" aria-pressed="false">Shape only</button><button id="meas" aria-pressed="false">Measure</button><button id="reset">Reset view</button><button id="scale">Scale</button><button id="xglb">Save GLB</button><button id="xstl">Save STL</button></div>
+</section>
+<script src="engine.js"></script><script src="model.js"></script><script src="app.js"></script>
+</body></html>
