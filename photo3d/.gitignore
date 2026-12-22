@@ -1,0 +1,6 @@
+node_modules/
+dist/
+models/
+__pycache__/
+android/app/src/main/assets/*
+!android/app/src/main/assets/.gitkeep

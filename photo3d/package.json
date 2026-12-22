@@ -1,0 +1,16 @@
+{
+  "name": "photo3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/mesh-test.js && node tests/app-test.js"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

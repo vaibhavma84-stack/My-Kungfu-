@@ -1,0 +1,59 @@
+:root { --bg:#dfe6e8; --stage:#c7d2d6; --card:#f7fafa; --ink:#14282f; --soft:#4c626a; --line:#a9b9be; --main:#14282f; --onMain:#ffd54a; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#10191d; --stage:#26353b; --card:#18252a; --ink:#e8f0f2; --soft:#a3b5bb; --line:#42565d; --main:#ffd54a; --onMain:#14282f; }
+}
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; overscroll-behavior:none; }
+body { user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+h1 { font-size:2.5rem; line-height:1.05; letter-spacing:-.03em; margin:0; }
+h2 { font-size:1.25rem; margin:0; }
+p { margin:0; }
+button { font:inherit; font-weight:600; min-height:48px; padding:0 16px; border-radius:12px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); }
+button[aria-pressed=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+button.main { background:var(--main); color:var(--onMain); border-color:var(--main); }
+button.quiet { background:none; border-color:transparent; }
+button:disabled { opacity:.45; }
+:focus-visible { outline:3px solid #2f8fb3; outline-offset:2px; }
+.row, .seg { display:flex; gap:8px; }
+.row > *, .seg > * { flex:1; padding:0 8px; }
+.seg { gap:0; }
+.seg button { border-radius:0; }
+.seg button:first-child { border-radius:12px 0 0 12px; border-right:0; }
+.seg button:last-child { border-radius:0 12px 12px 0; }
+.slide { display:flex; align-items:center; gap:12px; min-height:40px; }
+.slide span { flex:0 0 5.6em; }
+.slide input[type=range] { flex:1; min-width:0; height:40px; accent-color:var(--ink); }
+.slide input[type=number] { flex:1; min-width:0; height:48px; font:inherit; padding:0 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); }
+#sizeRow span { flex:0 0 auto; }
+
+#start { min-height:100%; max-width:30rem; margin:auto; padding:32px 24px; display:flex; flex-direction:column; justify-content:center; gap:20px; }
+#start > p:first-of-type { font-size:1.125rem; }
+.stack { display:grid; gap:12px; margin-top:12px; }
+.stack button { min-height:60px; }
+.tip { color:var(--soft); font-size:.94rem; }
+
+#work { height:100%; display:flex; flex-direction:column; }
+#stage { position:relative; flex:1; min-height:0; background:var(--stage); }
+#view { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+.top { position:absolute; inset:12px 12px auto; display:flex; justify-content:space-between; pointer-events:none; }
+.top button { pointer-events:auto; }
+#empty { position:absolute; inset:0; display:grid; place-content:center; text-align:center; padding:40px; pointer-events:none; }
+#panel { display:grid; gap:8px; padding:16px; background:var(--card); }
+
+#editor { height:100%; display:flex; flex-direction:column; gap:12px; padding:16px; }
+#paintArea { flex:1; min-height:0; display:grid; place-items:center; }
+#paint { touch-action:none; border-radius:8px; }
+
+dialog { width:min(26rem, calc(100% - 32px)); border:0; border-radius:16px; padding:20px; background:var(--card); color:var(--ink); }
+dialog[open] { display:grid; gap:16px; }
+dialog::backdrop { background:rgb(8 18 22 / .6); }
+#busy { position:fixed; inset:0; z-index:5; display:grid; place-content:center; justify-items:center; gap:16px; background:var(--bg); text-align:center; }
+/* transform-only, so it keeps turning while the model has the main thread */
+.spin { width:44px; height:44px; border-radius:10px; border:4px solid var(--ink); will-change:transform; animation:spin 1.6s infinite linear; }
+@keyframes spin { 50% { transform:perspective(120px) rotateY(180deg); } to { transform:perspective(120px) rotateY(360deg); } }
+#note { position:fixed; z-index:9; left:16px; right:16px; bottom:24px; padding:14px 16px; border-radius:12px; background:var(--ink); color:var(--bg); }
+@media (min-aspect-ratio: 1/1) {
+  #work { flex-direction:row; }
+  #panel { width:min(22rem, 45%); align-content:center; overflow:auto; }
+}

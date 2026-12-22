@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photo to 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="start">
+  <h1>Photo to 3D</h1>
+  <p>Pick a picture of anything. It becomes a model you can turn, share or 3D print.</p>
+  <div class="stack">
+    <button class="main" id="take">Take a photo</button>
+    <button id="choose">Choose a picture</button>
+  </div>
+  <p class="tip">Works best with one clear subject, all of it in frame, against a plain background. Pictures never leave this phone.</p>
+</main>
+
+<main id="work" hidden>
+  <div id="stage">
+    <canvas id="view" aria-label="3D model. Drag to turn it, pinch to zoom."></canvas>
+    <div class="top">
+      <button id="new">New picture</button>
+      <button id="clay" aria-pressed="false">Shape only</button>
+    </div>
+    <p id="empty" hidden>Nothing is selected. Use “Fix cut-out” to paint over the object.</p>
+  </div>
+  <section id="panel">
+    <div class="seg" role="group" aria-label="What to convert">
+      <button id="asObject" aria-pressed="true">Just the object</button>
+      <button id="asScene" aria-pressed="false">Whole picture</button>
+    </div>
+    <label class="slide"><span>Depth</span><input type="range" id="depth" min="0" max="100" value="45"></label>
+    <label class="slide objectOnly"><span>Roundness</span><input type="range" id="round" min="0" max="100" value="60"></label>
+    <div class="row objectOnly">
+      <button id="fix">Fix cut-out</button>
+      <button id="flat" aria-pressed="false">Flat back</button>
+    </div>
+    <button class="main" id="export">Save or share</button>
+  </section>
+</main>
+
+<main id="editor" hidden>
+  <p>Paint over anything it missed, or switch to Remove.</p>
+  <div id="paintArea"><canvas id="paint" aria-label="Cut-out editor"></canvas></div>
+  <div class="seg" role="group" aria-label="Brush">
+    <button id="keep" aria-pressed="true">Add</button>
+    <button id="erase" aria-pressed="false">Remove</button>
+  </div>
+  <label class="slide"><span>Brush size</span><input type="range" id="brush" min="2" max="30" value="10"></label>
+  <div class="row">
+    <button id="undo" disabled>Undo</button>
+    <button id="cancel">Cancel</button>
+    <button class="main" id="done">Done</button>
+  </div>
+</main>
+
+<dialog id="exportBox" aria-labelledby="exportTitle">
+  <h2 id="exportTitle">Save or share</h2>
+  <div class="seg" role="group" aria-label="File type">
+    <button id="glb" aria-pressed="true">Colour model</button>
+    <button id="stl" aria-pressed="false">3D print</button>
+  </div>
+  <p id="formatNote"></p>
+  <label class="slide" id="sizeRow"><span>Longest side, mm</span><input type="number" id="size" min="10" max="500" value="100" inputmode="numeric"></label>
+  <div class="row">
+    <button id="save" class="main">Save to Downloads</button>
+    <button id="share">Share</button>
+  </div>
+  <button id="closeExport" class="quiet">Close</button>
+</dialog>
+
+<div id="busy" hidden role="status"><div class="spin"></div><p id="busyText"></p></div>
+<div id="note" hidden role="alert"></div>
+<input type="file" id="camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="gallery" accept="image/*" hidden>
+<script type="module" src="main.js"></script>
+</body>
+</html>
