@@ -4,6 +4,7 @@ const PI = Math.PI, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease 
 /* cut: {type, hem, sleeve, wide[64], legw[64], long, full, roomy}; kinds: dress, top, skirt, trousers.
    Trousers are recut from a ready-made pair (pants) of the figure library. */
 export function sew(g, names, joints, cut, pants) {
+  if (cut.close) return { hem: cut.hem, parts: [skinny(g, cut)] };
   if (cut.type === 'trousers') return { hem: cut.hem, parts: [legs(pants, cut)] };
   const kind = cut.type || 'dress', roomy = cut.roomy || 0;
   const { pos, nor, idx, si, sw, form, arm } = g, hem = cl(WAIST - (WAIST - cut.hem) * (cut.long || 1), 0.03, kind === 'top' ? 0.98 : 0.66), v = y => { const y1 = y >= WAIST ? y : WAIST - (WAIST - y) / (WAIST - hem) * (WAIST - cut.hem); return (TOP - y1) / (TOP - cut.hem); }, wide = y => { const q = cl(v(y)) * 63, i = Math.min(62, q | 0); return cut.wide[i] + (cut.wide[i + 1] - cut.wide[i]) * (q - i); };
@@ -46,3 +47,7 @@ export function drape(body, path, wide, up = 0.02, across = null) {
   for (let it = 0; it < 5; it++) { const q = pos.slice(); for (let i = 1; i < N; i++) for (let j = 0; j <= M; j++) for (let e = 0; e < 3; e++) { const a = (i * (M + 1) + j) * 3 + e; pos[a] = q[a] * 0.5 + (q[a - (M + 1) * 3] + q[a + (M + 1) * 3]) * 0.25; } }
   return { pos: Float32Array.from(pos), nor: Float32Array.from(nor), uv: Float32Array.from(uv), si: Uint16Array.from(si), sw: Float32Array.from(sw), idx: Uint32Array.from(idx) };
 }
+/* leggings: cut on the body itself, a few millimetres off the skin */
+function skinny(g, cut) { const { pos, nor, idx, si, sw, uv, arm } = g, B = { pos: [], nor: [], uv: [], si: [], sw: [], idx: [] }, at = new Map(), low = cut.hem, top = 1.045, off = i => { let w = 0; for (let e = 0; e < 4; e++) if (arm[si[i * 4 + e]]) w += sw[i * 4 + e]; return w > 0.3; }, add = i => { let j = at.get(i); if (j !== undefined) return j; at.set(i, j = B.pos.length / 3); for (let e = 0; e < 3; e++) { B.pos.push(e === 1 ? Math.max(low, Math.min(top, pos[i * 3 + 1])) : pos[i * 3 + e] + nor[i * 3 + e] * 0.0045); B.nor.push(nor[i * 3 + e]); } B.uv.push(uv[i * 2], uv[i * 2 + 1]); for (let e = 0; e < 4; e++) { B.si.push(si[i * 4 + e]); B.sw.push(sw[i * 4 + e]); } return j; };
+  for (let t = 0; t < idx.length; t += 3) { const V = [idx[t], idx[t + 1], idx[t + 2]], y = V.map(i => pos[i * 3 + 1]); if (Math.max(...y) <= low || Math.min(...y) >= top || V.some(off)) continue; if (V.some((a, e) => { const b = V[(e + 1) % 3]; return Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]) > 0.09; })) continue; B.idx.push(...V.map(add)); }
+  return { close: 1, pos: Float32Array.from(B.pos), nor: Float32Array.from(B.nor), uv: Float32Array.from(B.uv), si: Uint16Array.from(B.si), sw: Float32Array.from(B.sw), idx: Uint32Array.from(B.idx) }; }

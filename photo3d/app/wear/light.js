@@ -1,0 +1,11 @@
+/* A photographer's studio to be lit by: big soft panels on a dim grey room, so that satin shows
+   long soft highlights and never hard white patches. */
+import * as THREE from './lib/three.module.min.js';
+export function softbox(R) {
+  const S = new THREE.Scene(), put = (w, h, x, y, z, v, tint = 0xffffff) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createImageData(64, 64); for (let j = 0, i = 0; j < 64; j++) for (let k = 0; k < 64; k++, i += 4) { const f = q => { const t = Math.min(1, Math.min(q, 63 - q) / 22); return t * t * (3 - 2 * t); }; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = 255 * f(j) * f(k); } g.putImageData(d, 0, 0); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(tint).multiplyScalar(v), transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); S.add(m); };
+  const room = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float y=normalize(p).y;vec3 c=mix(vec3(.2,.185,.175),vec3(.5,.52,.56),smoothstep(-.5,.9,y));gl_FragColor=vec4(c,1.);}' })); S.add(room);
+  put(9, 6, 0, 11, 3, 3.2); put(7, 11, 9, 4, 7, 3.4, 0xfff3e6); put(6, 11, -10, 3, 5, 1.7, 0xe9f1ff); put(4, 12, -8, 4, -9, 2.4, 0xe6efff); put(4, 12, 9, 4, -9, 1.8);
+  const g = new THREE.PMREMGenerator(R), t = g.fromScene(S, 0.02).texture; g.dispose(); return t;
+}
+/* skin lets light through: the edge of a shadow is soft and warm */
+export const soften = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'vec3 wr=vec3(.32,.13,.08);vec3 wrap=clamp((vec3(dot(geometryNormal,directLight.direction))+wr)/(1.+wr),0.,1.);reflectedLight.directDiffuse += wrap*wrap*(2.-wrap)*directLight.color * BRDF_Lambert( material.diffuseColor );')); }; m.customProgramCacheKey = () => 'skin'; return m; };

@@ -1,6 +1,6 @@
 /* The wardrobe page: one list of settings, shown beside the picture and on a panel in VR. */
 import * as THREE from './lib/three.module.min.js';
-import { RoomEnvironment } from './lib/RoomEnvironment.js';
+import { softbox } from './light.js';
 import { Figure, BODY, HAIR, HAIRS, SKINS, EYES3, MAKEUP } from './dress.js';
 import { FABRICS, PRINTS } from './fabric.js';
 import { lay, backOf, frontOf, sewn, thin, fatten, card, png, IDEAS, BACKS, NECKS, CLOSE, TYPES } from './tailor.js';
@@ -26,8 +26,8 @@ const first = OUTFITS[0], look = { sex: 'f', opacity: 1, body: {}, outfit: first
 let piece = 'all', group = first.group;
 /* ---------- the scene ---------- */
 const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, alpha: true }); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor'); R.xr.setFoveation(0.6);
-const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(32, 1, 0.05, 40), back = new THREE.Color(0x2a2529); S.background = back; S.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture; S.environmentIntensity = 0.55;
-const sun = new THREE.DirectionalLight(0xfff4e8, 1.7); sun.position.set(1.4, 3.2, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 2.2, bottom: -1.2, near: 0.5, far: 8 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.012; S.add(sun, sun.target); const rimL = new THREE.DirectionalLight(0xcfe0ff, 0.7); rimL.position.set(-2, 2.4, -2.5); S.add(rimL);
+const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(32, 1, 0.05, 40), back = new THREE.Color(0x2a2529); S.background = back; S.environment = softbox(R); S.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff4e8, 1.7); sun.position.set(1.4, 3.2, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 2.2, bottom: -1.2, near: 0.5, far: 8 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.012; S.add(sun, sun.target); const rimL = new THREE.DirectionalLight(0xcfe0ff, 0.7); rimL.position.set(-2, 2.4, -2.5); S.add(rimL);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.ShadowMaterial({ opacity: 0.35 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground); const deck = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: 0x3a3338, roughness: 0.9 })); deck.rotation.x = -Math.PI / 2; deck.position.y = -0.004; S.add(deck);
 const F = new Figure(); S.add(F.me); const studio = new Studio({ S, R, C, F, sun, rim: rimL, deck }); studio.set(localStorage.scene || 'room'); const view = { yaw: 0.25, pitch: 0.06, far: 3.7, y: 0.86 };
 /* ---------- settings ---------- */
